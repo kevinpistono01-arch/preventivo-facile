@@ -21,6 +21,7 @@ const U=k=>UN[k]||UN.corpo;
 const GC=['#1c64c8','#0d8c9c','#5b55cc','#2f8ae0','#b5562a'];
 const KEY='preventivo-facile-beta-v1';
 const FREE=2;
+const VERSIONE='0.4 beta · 1 dicembre 2026';
 
 /* ---------- LISTINI DI PARTENZA ---------- */
 const MESTIERI={
@@ -160,12 +161,13 @@ function scrHome(){
   <div class="main">
    <div class="grid2"><div class="kpi blue"><p>Da incassare</p><b>${eur0(sum(daInc,fTot))}</b><p class="xs">${daInc.length} ${proSi()?'fatture':'documenti'} aperti</p></div>
    <div class="kpi"><p>Guadagno del mese</p><b class="ok">${eur0(guad)}</b><p class="xs">lavori finiti, dopo gli acquisti</p></div></div>
+   <button class="btn pri xl" style="width:100%" data-act="nuovoP">${ic('plus',20,2.4)}Nuovo preventivo</button>
    ${todo.length?`<h2 class="sec">Da fare</h2><div class="card">${todo.slice(0,5).join('')}</div>`:''}
    <div class="row"><h2 class="sec sp">Preventivi recenti</h2>${S.preventivi.length?'<button class="del" style="color:var(--blue)" data-act="tab" data-v="prev">Vedi tutti</button>':''}</div>
    ${recenti.length?`<div class="card">${recenti.map(rigaP).join('')}</div>`:`<div class="card empty">Ancora nessun preventivo.<br>Tocca il tasto qui sotto per farne uno.</div>`}
    ${S.preventivi.length<FREE+1?`<p class="hint" style="text-align:center">Beta di prova: tutto sbloccato. Nella versione finale i primi ${FREE} preventivi inviati sono gratis.</p>`:''}
   </div>
-  <div class="fab"><button class="btn pri xl" style="width:100%" data-act="nuovoP">${ic('plus',20,2.4)}Nuovo preventivo</button></div>
+  <p class="hint" style="text-align:center;font-size:12px;padding:0 0 12px">Preventivo Facile ${VERSIONE}</p>
   ${nav('home')}</div>`}
 const saluto=()=>{const h=new Date().getHours();return h<13?'Buongiorno':h<18?'Buon pomeriggio':'Buonasera'};
 const rigaP=p=>`<button class="li" data-act="apriP" data-id="${p.id}"><span class="sp"><b>${esc(nomeCli(p))}</b><span class="small mute">${esc(titoli(p))} · ${fmtD(p.data)}</span></span><span class="r"><b>${eur0(pTot(p))}</b>${tagP(p)}</span></button>`;
@@ -409,6 +411,7 @@ function scrProfilo(){const pr=S.profilo;return `<div class="scr"><div class="to
   <p class="hint">Tutto è sbloccato. Nella versione finale: ${FREE} preventivi gratis, poi Pro 3,99 €/mese.</p>
   <button class="btn" data-act="go" data-v="paywall">Guarda la schermata dell'abbonamento</button>
   <button class="btn" data-act="feedback">${ic('chat',18)}Dimmi cosa non va</button></section>
+ <p class="hint" style="text-align:center">Preventivo Facile · versione ${VERSIONE}</p>
  </div></div>`}
 function scrPaywall(){return `<div class="onb"><div style="display:flex;justify-content:flex-end"><button class="ib" data-act="back" aria-label="Chiudi">${ic('x')}</button></div>
  <h1 style="font-size:26px">Hai usato i tuoi ${FREE} preventivi gratis</h1><p class="mute" style="margin:-8px 0 0">Per farne altri passa a Pro. I preventivi che hai già restano tuoi.</p>
@@ -719,7 +722,7 @@ function esportaCSV(){const anno=today().slice(0,4),rows=[['Tipo','Numero','Data
 async function backup(){const ok=await share(`Backup Preventivo Facile ${today()}.json`,JSON.stringify({app:'preventivo-facile',...S},null,1),'application/json');if(ok){S.backup=today();saveNow();render()}}
 function ripristina(fl){fl.text().then(t=>{let d;try{d=JSON.parse(t)}catch(e){}if(!d||!Array.isArray(d.preventivi)||!d.profilo){alert('Questo file non è un backup di Preventivo Facile.');return}
   if(!confirm(`Sostituire tutti i dati con il backup (${d.preventivi.length} preventivi, ${(d.fatture||[]).length} documenti)?`))return;delete d.app;S=Object.assign(nuovoStato(),d);saveNow();tab('home');toast('Backup ripristinato')})}
-function feedback(){const t=`Preventivo Facile beta – commento:\n\n`;if(navigator.share)navigator.share({text:t}).catch(()=>{});else location.href='mailto:?subject=Preventivo%20Facile%20beta&body='+encodeURIComponent(t)}
+function feedback(){const t=`Preventivo Facile ${VERSIONE} – commento:\n\n`;if(navigator.share)navigator.share({text:t}).catch(()=>{});else location.href='mailto:?subject=Preventivo%20Facile%20beta&body='+encodeURIComponent(t)}
 
 /* ---------- AVVIO ---------- */
 if(S.onb)R={n:'home'};else R={n:'onb1'};
