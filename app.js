@@ -63,8 +63,11 @@ const gTot=g=>gLav(g)+gVia(g)+gMatPrev(g)+gMancato(g);
 const gSpeso=g=>g.matCliente?0:sum(g.materiali,m=>num(m.speso));
 const gDaComprare=g=>g.matCliente?0:sum(g.materiali.filter(m=>!comprato(m)),m=>num(m.prev));
 const gFatto=g=>gLav(g,'fatto')+gViaF(g)+(g.matCliente?gMancato(g):sum(g.materiali.filter(comprato),m=>r2(num(m.prev)*(1+rc(g)))));
-const pTot=p=>sum(p.lavori,gTot);
-const pFatto=p=>sum(p.lavori,gFatto);
+const pRaw=p=>sum(p.lavori,gTot);
+const pSconto=p=>{const st=num(p.arrot);if(!st)return 0;const t=totCli(sezioniCliente(p)),f=Math.floor(t/st)*st;return f>0?r2(t-f):0};
+const pTotCli=p=>r2(totCli(sezioniCliente(p))-pSconto(p));
+const pTot=p=>pRaw(p)-pSconto(p);
+const pFatto=p=>{const raw=pRaw(p);return sum(p.lavori,gFatto)*(raw>0?1-pSconto(p)/raw:1)};
 const pSpeso=p=>sum(p.lavori,gSpeso);
 const pDaComprare=p=>sum(p.lavori,gDaComprare);
 const pGuadPrev=p=>pTot(p)-sum(p.lavori,gMatCosto);
@@ -184,7 +187,7 @@ function scrRiep(){const p=P();if(!p)return scrHome();
   const ss=sezioniCliente(p);
   return `<div class="scr"><div class="top"><div class="toprow"><button class="ib" data-act="back" aria-label="Indietro">${ic('back')}</button><div class="tt"><p>Preventivo n. ${p.numero} · ${fmtD(p.data)}</p><h1>${esc(nomeCli(p))}</h1></div>${tagP(p)}</div></div>
   <div class="main">
-   <div class="card pad"><div class="row"><span class="sp mute">Totale</span><b class="big">${eur(totCli(ss))}</b></div><p class="hint">${esc(titoli(p))}</p></div>
+   <div class="card pad"><div class="row"><span class="sp mute">Totale</span><b class="big">${eur(pTotCli(p))}</b></div><p class="hint">${esc(titoli(p))}${pSconto(p)?' · sconto '+eur(pSconto(p)):''}</p></div>
    <div class="card">
     <button class="li" data-act="step" data-v="1">${ic('user',20)}<span class="sp"><b>Cliente</b><span class="small mute">${esc(p.cliente.indirizzo||'—')}</span></span>${ic('next',18)}</button>
     <button class="li" data-act="step" data-v="2">${ic('doc',20)}<span class="sp"><b>Lavori</b><span class="small mute">${p.lavori.length} ${p.lavori.length===1?'lavoro':'lavori'}</span></span>${ic('next',18)}</button>
@@ -245,7 +248,13 @@ function scrStep3(){const p=P();return `<div class="scr">${topStep(p,3,'Material
 function scrStep4(){const p=P(),ss=sezioniCliente(p);return `<div class="scr">${topStep(p,4,'Controlla e invia')}<div class="main">
   <section class="pdfprev" aria-label="Quello che vede il cliente"><div class="row"><b class="sp">Quello che vede il cliente</b><span class="tag t-inviato">PDF</span></div>
    ${ss.map(s=>`<div class="sh">${esc(s.titolo.toUpperCase())}</div>${s.rows.map(r=>`<div class="r"><span>${esc(r.desc)}${qCli(r)?' · '+qCli(r):''}</span><span>${eur(r.tot)}</span></div>`).join('')}${s.nota?`<div class="small mute" style="font-style:italic">${esc(s.nota)}</div>`:''}`).join('')||'<p class="hint">Nessuna voce con quantità e prezzo.</p>'}
-   <div class="r" style="border-top:1px solid var(--line);padding-top:6px;margin-top:4px;font-size:16px"><b>Totale</b><b>${eur(totCli(ss))}</b></div></section>
+   ${pSconto(p)?`<div class="r" style="border-top:1px solid var(--line);padding-top:6px;margin-top:4px"><span>Totale lavori</span><span>${eur(totCli(ss))}</span></div><div class="r ok"><span>Sconto</span><span>− ${eur(pSconto(p))}</span></div>`:''}
+   <div class="r" style="${pSconto(p)?'':'border-top:1px solid var(--line);padding-top:6px;margin-top:4px;'}font-size:16px"><b>Totale</b><b>${eur(pTotCli(p))}</b></div></section>
+  <section class="card pad" style="display:flex;flex-direction:column;gap:10px">
+   <label class="chk" style="font-weight:600"><input type="checkbox" data-act="arrotOn" ${p.arrot?'checked':''}>Arrotonda il totale per difetto</label>
+   ${p.arrot?`<div class="chips">${['10','50','100'].map(v=>`<button class="chip ${String(p.arrot)===v?'on':''}" data-act="arrot" data-v="${v}">a ${v} €</button>`).join('')}</div>
+   <p class="hint">${pSconto(p)?`Sconto di <b>${eur(pSconto(p))}</b>: il cliente paga ${eur(pTotCli(p))}. Lo sconto compare nel preventivo e poi in fattura.`:'Il totale è già tondo: nessuno sconto.'}</p>`:''}
+  </section>
   <section class="card pad" style="background:var(--violabg);border-color:var(--violabg);color:#2f2160;display:flex;flex-direction:column;gap:6px">
    <div class="row"><span class="row sp small" style="font-weight:700;gap:6px">${ic('lock',16)}Solo per te</span><span class="small">Guadagno previsto</span></div>
    <div class="row"><span class="sp small">Materiale da comprare: ${eur0(sum(p.lavori,gMatCosto))}</span><b style="font-size:24px;color:var(--ok)">${eur0(pGuadPrev(p))}</b></div>
@@ -301,7 +310,7 @@ function nuovaFattura(p,acconto){
   const last=[...S.fatture].reverse().find(f=>f.cliente&&f.cliente.nome+' '+f.cliente.cognome===nome+' '+cognome)||null;
   let righe;
   if(acconto){righe=[{desc:`Acconto su preventivo n. ${p.numero} del ${fmtD(p.data)} (${titoli(p)})`,unita:'corpo',qta:1,prezzo:r2(pTot(p)*0.3),tot:r2(pTot(p)*0.3)}]}
-  else{righe=[];sezioniCliente(p).forEach(s=>s.rows.forEach(r=>righe.push({...r,desc:(p.lavori.length>1?s.titolo+' – ':'')+r.desc})))}
+  else{righe=[];sezioniCliente(p).forEach(s=>s.rows.forEach(r=>righe.push({...r,desc:(p.lavori.length>1?s.titolo+' – ':'')+r.desc})));const sc=pSconto(p);if(sc)righe.push({desc:'Sconto',unita:'corpo',qta:1,prezzo:-sc,tot:-sc})}
   const f={id:uid(),tipo,acconto:!!acconto,numero:(S.numF[anno]||0)+1,anno,data:today(),prevId:p.id,stato:'bozza',
    cliente:{nome,cognome,cf:last?last.cliente.cf:'',piva:last?last.cliente.piva:'',azienda:false,indirizzo:p.cliente.indirizzo,cap:last?last.cliente.cap:'',comune:last?last.cliente.comune:'',prov:last?last.cliente.prov:'',codDest:last?last.cliente.codDest:'',pec:last?last.cliente.pec:''},
    righe,acconti:acconto?[]:prev.filter(x=>x.acconto).map(x=>({numero:x.numero,data:x.data,importo:fImp(x)})),
@@ -447,6 +456,7 @@ document.addEventListener('input',e=>{const el=e.target,d=el.dataset;
 });
 document.addEventListener('change',e=>{const el=e.target;
   if(el.dataset.act==='compra'){const p=P(),m=p.lavori[el.dataset.gi].materiali[el.dataset.mi];m.speso=el.checked?String(m.prev||''):'';save();render();if(el.checked){const i=document.querySelector(`[data-t="m"][data-gi="${el.dataset.gi}"][data-mi="${el.dataset.mi}"][data-k="speso"]`);if(i){i.focus();i.select()}}return}
+  if(el.dataset.act==='arrotOn'){ACT.arrotOn();return}
   if(el.id==='restore'){const fl=el.files[0];el.value='';if(fl)ripristina(fl)}
 });
 
@@ -476,6 +486,7 @@ const ACT={
  matCli:el=>{P().lavori[el.dataset.gi].matCliente=el.dataset.v==='1';save();render()},
  addMat:el=>{const g=P().lavori[el.dataset.gi];g.materiali.push({id:uid(),nome:'',prev:'',speso:''});save();render();const i=document.querySelectorAll(`[data-t="m"][data-gi="${el.dataset.gi}"][data-k="nome"]`);i[i.length-1]&&i[i.length-1].focus()},
  delMat:el=>{P().lavori[el.dataset.gi].materiali.splice(+el.dataset.mi,1);save();render()},
+ arrotOn:()=>{const p=P();p.arrot=p.arrot?'':'100';save();render()},arrot:el=>{P().arrot=el.dataset.v;save();render()},
  inviaP:()=>inviaP(),pdfP:()=>pdfPrev(false),testoP:()=>copiaTesto(),
  stato:el=>{const p=P(),s=el.dataset.v;p.stato=p.stato===s?'inviato':s;if(s==='accettato'&&p.stato==='accettato'){save();R={n:'cantiere',id:p.id};render(true);toast('Cantiere aperto');return}save();render()},
  duplica:()=>{const p=P(),c=JSON.parse(JSON.stringify(p));S.numP++;Object.assign(c,{id:uid(),numero:S.numP,data:today(),stato:'bozza',inviatoIl:'',finitoIl:'',agg:new Date().toISOString()});c.cliente={nome:'',tel:'',indirizzo:''};c.lavori.forEach(g=>{g.id=uid();g.voci.forEach(v=>{v.id=uid();v.fatto=''});g.viaggio.fatti='';g.materiali.forEach(m=>m.speso='')});S.preventivi.push(c);save();R={n:'step1',id:c.id};render(true);toast('Copia creata: scegli il cliente')},
@@ -513,7 +524,7 @@ const safe=s=>String(s||'').replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,' ').trim
 const intest=()=>{const pr=S.profilo;return {nome:(pr.ditta||[pr.nome,pr.cognome].filter(Boolean).join(' ')),righe:[pr.ditta?[pr.nome,pr.cognome].filter(Boolean).join(' '):'',[pr.indirizzo,[pr.cap,pr.comune,pr.prov&&'('+pr.prov+')'].filter(Boolean).join(' ')].filter(Boolean).join(', '),[pr.telefono&&'Tel. '+pr.telefono,pr.email].filter(Boolean).join(' · '),pr.piva&&pr.partitaIva?'P.IVA '+pr.partitaIva+(pr.cf?' · C.F. '+pr.cf:''):''].filter(Boolean)}};
 function testoP(p){const ss=sezioniCliente(p),it=intest(),o=[`PREVENTIVO n. ${p.numero} del ${fmtD(p.data)}`];if(it.nome)o.push(it.nome);o.push('');if(p.cliente.nome)o.push('Cliente: '+p.cliente.nome);if(p.cliente.indirizzo)o.push('Lavoro presso: '+p.cliente.indirizzo);
  ss.forEach(s=>{o.push('',`▸ ${s.titolo.toUpperCase()}`);s.rows.forEach(r=>o.push(r.unita==='corpo'?`• ${r.desc}: ${eur(r.tot)}`:`• ${r.desc}: ${qCli(r)} × ${pCli(r)} = ${eur(r.tot)}`));if(s.nota)o.push(`  (${s.nota})`)});
- o.push('',`TOTALE: ${eur(totCli(ss))}`);if(p.note)o.push('',p.note);return o.join('\n')}
+ if(pSconto(p))o.push('',`Totale lavori: ${eur(totCli(ss))}`,`Sconto: - ${eur(pSconto(p))}`);o.push(pSconto(p)?'':'',`TOTALE: ${eur(pTotCli(p))}`);if(p.note)o.push('',p.note);return o.join('\n')}
 function copiaTesto(){const t=testoP(P());if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast('Testo copiato: incollalo su WhatsApp')).catch(()=>share('preventivo.txt',t,'text/plain'));else share('preventivo.txt',t,'text/plain')}
 async function inviaP(){const p=P();if(!sezioniCliente(p).length){toast('Aggiungi almeno una voce con quantità e prezzo');return}const ok=await pdfPrev(true);if(ok!==false){if(p.stato==='bozza'){p.stato='inviato';p.inviatoIl=today()}save();R={n:'riep',id:p.id};stack.length=0;stack.push({n:'home'});render(true);toast('Preventivo inviato')}}
 
@@ -551,7 +562,7 @@ async function pdfDoc(o){
 }
 async function pdfPrev(invia){const p=P(),ss=sezioniCliente(p);
   try{const blob=await pdfDoc({titolo:'PREVENTIVO',sotto:`n. ${p.numero} del ${fmtD(p.data)}`,cliente:[p.cliente.nome||'-',p.cliente.indirizzo?'Lavoro presso: '+p.cliente.indirizzo:'',p.cliente.tel?'Tel. '+p.cliente.tel:''].filter(Boolean),
-    sezioni:ss,subtot:true,totali:[['TOTALE',eur(totCli(ss))]],blocchi:[p.note],firma:'Data e firma per accettazione'});
+    sezioni:ss,subtot:true,totali:pSconto(p)?[['Totale lavori',eur(totCli(ss))],['Sconto','- '+eur(pSconto(p))],['TOTALE',eur(pTotCli(p))]]:[['TOTALE',eur(totCli(ss))]],blocchi:[p.note],firma:'Data e firma per accettazione'});
    return await share(`Preventivo ${String(p.numero).padStart(3,'0')}${p.cliente.nome?' - '+safe(p.cliente.nome):''}.pdf`,blob,'application/pdf',invia?`Buongiorno, le invio il preventivo n. ${p.numero}.`:'')}
   catch(e){toast('Non riesco a creare il PDF, riprova');return false}}
 async function pdfFatt(f){const c=f.cliente,ric=f.tipo==='ricevuta',p=S.preventivi.find(x=>x.id===f.prevId);
