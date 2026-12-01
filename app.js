@@ -366,6 +366,7 @@ function scrListino(){const cats=[...new Set(S.listino.map(l=>l.cat||'Altro'))];
  return `<div class="scr"><div class="home-h"><h1>Listino</h1><button class="btn pri" data-act="nuovaL">${ic('plus',18,2.4)}Voce</button></div><div class="main">
  <label class="row card" style="padding:0 12px;min-height:46px">${ic('search',18)}<input class="i" style="border:0;min-height:44px;padding:0" placeholder="Cerca una voce" data-act="qL" value="${esc(UI.qL)}" aria-label="Cerca una voce"></label>
  <div class="chips"><button class="chip ${!UI.catL?'on':''}" data-act="catL" data-v="">Tutte</button>${cats.map(c=>`<button class="chip ${UI.catL===c?'on':''}" data-act="catL" data-v="${esc(c)}">${esc(c)}</button>`).join('')}<button class="chip" data-act="go" data-v="mestieri">+ Mestiere</button></div>
+ ${UI.catL?`<button class="btn dash" data-act="nuovaL">${ic('plus',18)}Aggiungi una voce a «${esc(UI.catL)}»</button>`:''}
  ${l.length?`<div class="card">${l.map(x=>`<button class="li" data-act="editL" data-id="${x.id}"><span class="sp"><b>${esc(x.nome)}</b><span class="small mute">${UNLAB[x.unita]}${UI.catL?'':' · '+esc(x.cat||'Altro')}</span></span><b class="r ${num(x.prezzo)?'':'warn'}">${num(x.prezzo)?eur(num(x.prezzo)):'da impostare'}</b></button>`).join('')}</div>`:'<div class="card empty">Nessuna voce.</div>'}
  <section class="card pad" style="display:flex;flex-direction:column;gap:10px"><h2 class="sec">Voci con la spunta</h2><p class="hint" style="margin-top:-4px">Prezzi di partenza: nel preventivo puoi cambiarli.</p>
   <div class="grid2"><label class="f">Materiale di consumo €<input class="i" data-t="imp" data-k="consumo" value="${esc(imp.consumo)}" inputmode="decimal"></label><label class="f">Smaltimento rifiuti €<input class="i" data-t="imp" data-k="smalt" value="${esc(imp.smalt)}" inputmode="decimal"></label></div>
@@ -379,7 +380,11 @@ function sheetL(id){const x=S.listino.find(l=>l.id===id);if(!x)return;
   <button class="btn pri xl" data-act="closeSheet">Fatto</button><button class="del" data-act="delL" data-id="${x.id}">Elimina voce</button></div>`)}
 function scrMestieri(){return `<div class="scr"><div class="top"><div class="toprow"><button class="ib" data-act="back" aria-label="Indietro">${ic('back')}</button><div class="tt"><h1>Aggiungi un mestiere</h1></div></div></div><div class="main">
  <p class="hint">Aggiungo al listino le voci di partenza di quel mestiere (le voci che hai già restano).</p>
- <div class="tiles">${Object.keys(MESTIERI).map(m=>{const on=S.profilo.mestieri.includes(m);return `<button class="tile ${on?'on':''}" data-act="addMest" data-v="${esc(m)}">${on?ic('check',20,2.4):''}${esc(m)}</button>`}).join('')}</div></div></div>`}
+ <div class="tiles">${Object.keys(MESTIERI).map(m=>{const on=S.profilo.mestieri.includes(m);return `<button class="tile ${on?'on':''}" data-act="addMest" data-v="${esc(m)}">${on?ic('check',20,2.4):''}${esc(m)}</button>`}).join('')}</div>
+ <section class="card pad" style="display:flex;flex-direction:column;gap:10px"><h2 class="sec">Un mestiere che non c'è</h2>
+  <label class="f">Nome del mestiere<input class="i" id="nuovoMest" placeholder="Es. Serramentista, Giardiniere" autocomplete="off"></label>
+  <button class="btn pri" data-act="creaMest">${ic('plus',18,2.4)}Crea e aggiungi le sue voci</button>
+  <p class="hint">Diventa una categoria del listino: le voci che aggiungi finiscono lì e le ritrovi quando fai un preventivo.</p></section></div></div>`}
 
 /* ---------- PROFILO ---------- */
 function scrProfilo(){const pr=S.profilo;return `<div class="scr"><div class="top"><div class="toprow"><button class="ib" data-act="back" aria-label="Indietro">${ic('back')}</button><div class="tt"><h1>Profilo e impostazioni</h1></div></div></div><div class="main">
@@ -468,6 +473,7 @@ const ACT={
  onb1:()=>{R={n:'onb1'};render(true)},onb2:()=>{if(!S.profilo.mestieri.length){toast('Scegli almeno un mestiere');return}R={n:'onb2'};render(true)},
  piva:el=>{S.profilo.piva=el.dataset.v==='1';save();render()},regime:el=>{S.profilo.regime=el.dataset.v;save();render()},
  onbFine:()=>{creaListino();S.onb=1;saveNow();R={n:'home'};render(true)},
+ creaMest:()=>{const n=($('#nuovoMest').value||'').trim().replace(/\s+/g,' ');if(!n){toast('Scrivi il nome del mestiere');$('#nuovoMest').focus();return}const nome=n[0].toUpperCase()+n.slice(1);if(!S.profilo.mestieri.includes(nome))S.profilo.mestieri.push(nome);const x={id:uid(),nome:'Nuova voce',cat:nome,unita:'ora',prezzo:''};S.listino.unshift(x);UI.catL=nome;UI.qL='';save();tab('listino');sheetL(x.id);setTimeout(()=>{const i=document.querySelector('#sheet input');i&&(i.focus(),i.select())},50);toast('Mestiere creato: aggiungi le sue voci')},
  addMest:el=>{const m=el.dataset.v;if(!S.profilo.mestieri.includes(m))S.profilo.mestieri.push(m);creaListino();save();toast('Voci aggiunte al listino');render()},
  nuovoP:()=>nuovoP(),
  apriP:el=>apriP(el.dataset.id),cantiere:el=>{go('cantiere',{id:el.dataset.id})},

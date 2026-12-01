@@ -12,7 +12,7 @@ Funziona senza account e anche offline. I dati restano sul telefono; preventivi,
 ## File
 - `index.html`, `app.css`, `app.js` – l'app
 - `jspdf.umd.min.js` – creazione dei PDF (in locale, funziona offline)
-- `sw.js` – funzionamento offline (cambia `pf-beta-2` a ogni nuova versione)
+- `sw.js` – funzionamento offline (cambia `pf-beta-3` a ogni nuova versione)
 - `manifest.webmanifest`, `icon-*.png` – nome e icona
 
 ## Avvertenze della beta
