@@ -1,4 +1,4 @@
-/* Preventivo Facile – beta */
+/* Stukko – preventivi per artigiani – beta */
 'use strict';
 {
 const $=s=>document.querySelector(s);
@@ -21,7 +21,7 @@ const U=k=>UN[k]||UN.corpo;
 const GC=['#1c64c8','#0d8c9c','#5b55cc','#2f8ae0','#b5562a'];
 const KEY='preventivo-facile-beta-v1';
 const FREE=2;
-const VERSIONE='0.5 beta · 1 dicembre 2026';
+const VERSIONE='0.6 beta · 1 dicembre 2026';
 
 /* ---------- LISTINI DI PARTENZA ---------- */
 const MESTIERI={
@@ -130,7 +130,7 @@ const proSi=()=>!!S.profilo.piva;
 /* ---------- PRIMO AVVIO ---------- */
 function scrOnb1(){const pr=S.profilo;return `<div class="onb">
  <div class="ico" style="width:52px;height:52px;border-radius:14px;background:var(--blue);color:#fff">${ic('doc',28)}</div>
- <div><h1>Benvenuto <span class="beta">BETA</span></h1><p class="mute" style="margin:8px 0 0">Che lavori fai? Ti preparo un listino di partenza: poi correggi i prezzi come vuoi.</p></div>
+ <div><h1>Benvenuto in Stukko <span class="beta">BETA</span></h1><p class="mute" style="margin:8px 0 0">Che lavori fai? Ti preparo un listino di partenza: poi correggi i prezzi come vuoi.</p></div>
  <div class="tiles">${Object.keys(MESTIERI).map(m=>{const on=pr.mestieri.includes(m);return `<button class="tile ${on?'on':''}" data-act="mest" data-v="${esc(m)}" aria-pressed="${on}">${on?ic('check',20,2.4):''}${esc(m)}</button>`}).join('')}</div>
  <div class="grid2"><label class="f">Nome<input class="i" data-t="prof" data-k="nome" value="${esc(pr.nome)}" autocomplete="given-name"></label><label class="f">Cognome<input class="i" data-t="prof" data-k="cognome" value="${esc(pr.cognome)}" autocomplete="family-name"></label></div>
  <label class="f">Telefono (va sui preventivi)<input class="i" data-t="prof" data-k="telefono" value="${esc(pr.telefono)}" inputmode="tel" autocomplete="tel"></label>
@@ -167,7 +167,7 @@ function scrHome(){
    ${recenti.length?`<div class="card">${recenti.map(rigaP).join('')}</div>`:`<div class="card empty">Ancora nessun preventivo.<br>Tocca il tasto qui sotto per farne uno.</div>`}
    ${S.preventivi.length<FREE+1?`<p class="hint" style="text-align:center">Beta di prova: tutto sbloccato. Nella versione finale i primi ${FREE} preventivi inviati sono gratis.</p>`:''}
   </div>
-  <p class="hint" style="text-align:center;font-size:12px;padding:0 0 12px">Preventivo Facile ${VERSIONE}</p>
+  <p class="hint" style="text-align:center;font-size:12px;padding:0 0 12px">Stukko ${VERSIONE}</p>
   ${nav('home')}</div>`}
 const saluto=()=>{const h=new Date().getHours();return h<13?'Buongiorno':h<18?'Buon pomeriggio':'Buonasera'};
 const rigaP=p=>`<button class="li" data-act="apriP" data-id="${p.id}"><span class="sp"><b>${esc(nomeCli(p))}</b><span class="small mute">${esc(titoli(p))} · ${fmtD(p.data)}</span></span><span class="r"><b>${eur0(pTot(p))}</b>${tagP(p)}</span></button>`;
@@ -411,7 +411,7 @@ function scrProfilo(){const pr=S.profilo;return `<div class="scr"><div class="to
   <p class="hint">Tutto è sbloccato. Nella versione finale: ${FREE} preventivi gratis, poi Pro 3,99 €/mese.</p>
   <button class="btn" data-act="go" data-v="paywall">Guarda la schermata dell'abbonamento</button>
   <button class="btn" data-act="feedback">${ic('chat',18)}Dimmi cosa non va</button></section>
- <p class="hint" style="text-align:center">Preventivo Facile · versione ${VERSIONE}</p>
+ <p class="hint" style="text-align:center">Stukko · versione ${VERSIONE}</p>
  </div></div>`}
 function scrPaywall(){return `<div class="onb"><div style="display:flex;justify-content:flex-end"><button class="ib" data-act="back" aria-label="Chiudi">${ic('x')}</button></div>
  <h1 style="font-size:26px">Hai usato i tuoi ${FREE} preventivi gratis</h1><p class="mute" style="margin:-8px 0 0">Per farne altri passa a Pro. I preventivi che hai già restano tuoi.</p>
@@ -566,7 +566,7 @@ async function pdfDoc(o){
   doc.setFont('helvetica','normal');doc.setFontSize(9);
   (o.blocchi||[]).filter(Boolean).forEach(t=>{const w=doc.splitTextToSize(T(t),W-2*M);page(4.4*w.length+3);doc.text(w,M,y);y+=4.4*w.length+3});
   if(o.firma){page(24);y+=6;doc.text(T(o.firma),M,y);doc.setDrawColor(150);doc.setLineWidth(.3);doc.line(M,y+12,M+80,y+12)}
-  doc.setFontSize(7.5);doc.setTextColor(130,145,165);const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.text('Creato con Preventivo Facile',W/2,292,{align:'center'})}
+  doc.setFontSize(7.5);doc.setTextColor(130,145,165);const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.text('Creato con Stukko',W/2,292,{align:'center'})}
   return doc.output('blob');
 }
 async function pdfPrev(invia){const p=P(),ss=sezioniCliente(p);
@@ -719,10 +719,10 @@ async function salvaXML(f){const ok=await share(nomeXML(f),fatturaXML(f),'applic
 function esportaCSV(){const anno=today().slice(0,4),rows=[['Tipo','Numero','Data','Cliente','Codice fiscale / P.IVA','Imponibile','IVA','Bollo','Totale','Stato','Pagata il']];
  S.fatture.filter(f=>f.anno===anno&&f.stato!=='bozza').forEach(f=>rows.push([docName(f),f.numero+'/'+f.anno,fmtD(f.data),[f.cliente.nome,f.cliente.cognome].join(' ').trim(),f.cliente.piva||f.cliente.cf,d2(fImp(f)).replace('.',','),d2(fIva(f)).replace('.',','),d2(fBollo(f)).replace('.',','),d2(fTot(f)).replace('.',','),f.stato,fmtD(f.pagataIl)]));
  const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');share(`Documenti ${anno}.csv`,'﻿'+csv,'text/csv')}
-async function backup(){const ok=await share(`Backup Preventivo Facile ${today()}.json`,JSON.stringify({app:'preventivo-facile',...S},null,1),'application/json');if(ok){S.backup=today();saveNow();render()}}
-function ripristina(fl){fl.text().then(t=>{let d;try{d=JSON.parse(t)}catch(e){}if(!d||!Array.isArray(d.preventivi)||!d.profilo){alert('Questo file non è un backup di Preventivo Facile.');return}
+async function backup(){const ok=await share(`Backup Stukko ${today()}.json`,JSON.stringify({app:'preventivo-facile',...S},null,1),'application/json');if(ok){S.backup=today();saveNow();render()}}
+function ripristina(fl){fl.text().then(t=>{let d;try{d=JSON.parse(t)}catch(e){}if(!d||!Array.isArray(d.preventivi)||!d.profilo){alert('Questo file non è un backup di Stukko.');return}
   if(!confirm(`Sostituire tutti i dati con il backup (${d.preventivi.length} preventivi, ${(d.fatture||[]).length} documenti)?`))return;delete d.app;S=Object.assign(nuovoStato(),d);saveNow();tab('home');toast('Backup ripristinato')})}
-function feedback(){const t=`Preventivo Facile ${VERSIONE} – commento:\n\n`;if(navigator.share)navigator.share({text:t}).catch(()=>{});else location.href='mailto:?subject=Preventivo%20Facile%20beta&body='+encodeURIComponent(t)}
+function feedback(){const t=`Stukko ${VERSIONE} – commento:\n\n`;if(navigator.share)navigator.share({text:t}).catch(()=>{});else location.href='mailto:?subject=Stukko%20beta&body='+encodeURIComponent(t)}
 
 /* ---------- AVVIO ---------- */
 if(S.onb)R={n:'home'};else R={n:'onb1'};

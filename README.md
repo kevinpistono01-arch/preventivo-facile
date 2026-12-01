@@ -1,4 +1,4 @@
-# Preventivo Facile – beta
+# Stukko – preventivi per artigiani (beta)
 
 App web per piccoli artigiani: preventivi in 4 passi, cantiere con lista della spesa e guadagno reale, fatture (file XML della fattura elettronica + copia PDF per il cliente) e ricevute per prestazione occasionale.
 
