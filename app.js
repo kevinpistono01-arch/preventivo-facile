@@ -21,7 +21,7 @@ const U=k=>UN[k]||UN.corpo;
 const GC=['#1c64c8','#0d8c9c','#5b55cc','#2f8ae0','#b5562a'];
 const KEY='preventivo-facile-beta-v1';
 const FREE=2;
-const VERSIONE='0.6 beta · 1 dicembre 2026';
+const VERSIONE='0.7 beta · 1 dicembre 2026';
 
 /* ---------- LISTINI DI PARTENZA ---------- */
 const MESTIERI={
@@ -129,7 +129,7 @@ const proSi=()=>!!S.profilo.piva;
 
 /* ---------- PRIMO AVVIO ---------- */
 function scrOnb1(){const pr=S.profilo;return `<div class="onb">
- <div class="ico" style="width:52px;height:52px;border-radius:14px;background:var(--blue);color:#fff">${ic('doc',28)}</div>
+ <img src="icon-180.png" alt="Stukko" width="56" height="56" style="border-radius:14px">
  <div><h1>Benvenuto in Stukko <span class="beta">BETA</span></h1><p class="mute" style="margin:8px 0 0">Che lavori fai? Ti preparo un listino di partenza: poi correggi i prezzi come vuoi.</p></div>
  <div class="tiles">${Object.keys(MESTIERI).map(m=>{const on=pr.mestieri.includes(m);return `<button class="tile ${on?'on':''}" data-act="mest" data-v="${esc(m)}" aria-pressed="${on}">${on?ic('check',20,2.4):''}${esc(m)}</button>`}).join('')}</div>
  <div class="grid2"><label class="f">Nome<input class="i" data-t="prof" data-k="nome" value="${esc(pr.nome)}" autocomplete="given-name"></label><label class="f">Cognome<input class="i" data-t="prof" data-k="cognome" value="${esc(pr.cognome)}" autocomplete="family-name"></label></div>
@@ -523,8 +523,19 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 
 /* ---------- FILE E CONDIVISIONE ---------- */
+const NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const plug=n=>NATIVO&&window.Capacitor.Plugins&&window.Capacitor.Plugins[n];
+const b64=blob=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(blob)});
+/* App iPhone/Android: salva il file nella cache dell'app e apre il pannello Condividi del telefono */
+async function shareNativo(name,blob,text){
+  const FS=plug('Filesystem'),SH=plug('Share');if(!FS||!SH)return null;
+  try{const w=await FS.writeFile({path:name,data:await b64(blob),directory:'CACHE'});
+    await SH.share({title:name,text:text||undefined,files:[w.uri],dialogTitle:'Invia o salva'});return true}
+  catch(e){const m=String(e&&(e.message||e)).toLowerCase();if(m.includes('cancel'))return false;alert('Non riesco a condividere il file: '+(e&&e.message||e));return false}
+}
 async function share(name,data,type,text){
   const blob=data instanceof Blob?data:new Blob([data],{type});
+  if(NATIVO){const r=await shareNativo(name,blob,text);if(r!==null)return r}
   try{const f=new File([blob],name,{type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name,text:text||undefined});return true}}
   catch(e){if(e&&e.name==='AbortError')return false}
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);return true;
@@ -722,12 +733,12 @@ function esportaCSV(){const anno=today().slice(0,4),rows=[['Tipo','Numero','Data
 async function backup(){const ok=await share(`Backup Stukko ${today()}.json`,JSON.stringify({app:'preventivo-facile',...S},null,1),'application/json');if(ok){S.backup=today();saveNow();render()}}
 function ripristina(fl){fl.text().then(t=>{let d;try{d=JSON.parse(t)}catch(e){}if(!d||!Array.isArray(d.preventivi)||!d.profilo){alert('Questo file non è un backup di Stukko.');return}
   if(!confirm(`Sostituire tutti i dati con il backup (${d.preventivi.length} preventivi, ${(d.fatture||[]).length} documenti)?`))return;delete d.app;S=Object.assign(nuovoStato(),d);saveNow();tab('home');toast('Backup ripristinato')})}
-function feedback(){const t=`Stukko ${VERSIONE} – commento:\n\n`;if(navigator.share)navigator.share({text:t}).catch(()=>{});else location.href='mailto:?subject=Stukko%20beta&body='+encodeURIComponent(t)}
+function feedback(){const t=`Stukko ${VERSIONE} – commento:\n\n`;if(plug('Share')){plug('Share').share({text:t}).catch(()=>{});return}if(navigator.share)navigator.share({text:t}).catch(()=>{});else location.href='mailto:?subject=Stukko%20beta&body='+encodeURIComponent(t)}
 
 /* ---------- AVVIO ---------- */
 if(S.onb)R={n:'home'};else R={n:'onb1'};
 render(true);
-if('serviceWorker' in navigator){
+if('serviceWorker' in navigator&&!NATIVO){
   let ricaricata=false;
   const haVecchio=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!haVecchio||ricaricata)return;ricaricata=true;saveNow();location.reload()});

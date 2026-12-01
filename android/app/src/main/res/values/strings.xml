@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Stukko</string>
+    <string name="title_activity_main">Stukko</string>
+    <string name="package_name">it.stukko.app</string>
+    <string name="custom_url_scheme">it.stukko.app</string>
+</resources>

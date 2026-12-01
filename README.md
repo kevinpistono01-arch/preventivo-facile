@@ -19,3 +19,13 @@ Funziona senza account e anche offline. I dati restano sul telefono; preventivi,
 - Il file XML della fattura va fatto controllare da un commercialista prima di usarlo per fatture vere.
 - Diciture fiscali (regime forfettario, imposta di bollo, ricevuta occasionale) da confermare.
 - Abbonamento disattivato: tutto sbloccato.
+
+## App iPhone e Android (Capacitor)
+
+Le app native usano lo stesso codice della web app, copiato in `www/` e messo dentro un guscio Capacitor.
+
+- `npm run sync`: copia la web app in `www/` e aggiorna i progetti `android/` e `ios/` (serve Node 24).
+- A ogni push su `main`, GitHub Actions (`.github/workflows/app-native.yml`):
+  - compila un APK di prova e lo pubblica nella release **android-beta**;
+  - controlla che il progetto iPhone compili. Per installarlo su iPhone serve l'account Apple Developer.
+- Logo e icone si trovano in `brand/`.

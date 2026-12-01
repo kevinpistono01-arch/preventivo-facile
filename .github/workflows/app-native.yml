@@ -1,0 +1,66 @@
+# Crea le app Stukko per Android e iPhone a ogni modifica.
+# - Android: un APK di prova, pubblicato nella release "android-beta" da installare direttamente sul telefono.
+# - iPhone: solo un controllo che il progetto compili (per installarlo serve l'account Apple, fase 2).
+name: App native
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: app-native
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - run: npm run sync
+      - name: Compila l'APK di prova
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Pubblica l'APK nella release android-beta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Stukko-beta.apk
+          gh release view android-beta >/dev/null 2>&1 || \
+            gh release create android-beta --prerelease --title "Stukko beta per Android" \
+              --notes "APK di prova da installare direttamente sul telefono Android. Si aggiorna a ogni modifica."
+          gh release upload android-beta Stukko-beta.apk --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Stukko-beta-apk
+          path: Stukko-beta.apk
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run sync
+      - name: Controlla che l'app iPhone compili (senza firma)
+        working-directory: ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 30

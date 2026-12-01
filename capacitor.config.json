@@ -1,0 +1,7 @@
+{
+  "appId": "it.stukko.app",
+  "appName": "Stukko",
+  "webDir": "www",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never" }
+}
