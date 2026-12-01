@@ -21,7 +21,7 @@ const U=k=>UN[k]||UN.corpo;
 const GC=['#1c64c8','#0d8c9c','#5b55cc','#2f8ae0','#b5562a'];
 const KEY='preventivo-facile-beta-v1';
 const FREE=2;
-const VERSIONE='0.4 beta · 1 dicembre 2026';
+const VERSIONE='0.5 beta · 1 dicembre 2026';
 
 /* ---------- LISTINI DI PARTENZA ---------- */
 const MESTIERI={
@@ -727,6 +727,15 @@ function feedback(){const t=`Preventivo Facile ${VERSIONE} – commento:\n\n`;if
 /* ---------- AVVIO ---------- */
 if(S.onb)R={n:'home'};else R={n:'onb1'};
 render(true);
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator){
+  let ricaricata=false;
+  const haVecchio=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!haVecchio||ricaricata)return;ricaricata=true;saveNow();location.reload()});
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    const controlla=()=>reg.update().catch(()=>{});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)controlla()});
+    setInterval(controlla,30*60*1000);
+  }).catch(()=>{}));
+}
 window.__PF={S:()=>S,fatturaXML,sezioniCliente};
 }
