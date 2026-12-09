@@ -1,0 +1,115 @@
+# Versioni da pubblicare sugli store.
+# Si avvia creando un tag di versione, per esempio:  git tag v1.0.0 && git push origin v1.0.0
+#
+# - Android: crea il file .aab firmato con la chiave di caricamento e lo allega alla release del tag.
+#   Il file va poi caricato a mano su Google Play Console (la prima volta è obbligatorio).
+# - iPhone: compila, firma e carica l'app su App Store Connect / TestFlight.
+#
+# I passaggi partono solo se nei "secrets" del repository ci sono le chiavi necessarie
+# (Settings › Secrets and variables › Actions). Le istruzioni sono nella guida di pubblicazione.
+
+name: Rilascio store
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Controlla la chiave
+        if: env.HAS_KEY != 'true'
+        run: |
+          echo "::error::Manca il secret ANDROID_KEYSTORE_BASE64: aggiungi le chiavi Android come da guida."
+          exit 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run sync
+      - name: Prepara la chiave di caricamento
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+      - name: Crea il bundle firmato (.aab)
+        working-directory: android
+        env:
+          STUKKO_KEYSTORE: ${{ runner.temp }}/upload.keystore
+          STUKKO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          STUKKO_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          STUKKO_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          ./gradlew bundleRelease --no-daemon -PversionCode=$((100 + GITHUB_RUN_NUMBER)) -PversionName="$V"
+      - name: Allega il bundle alla release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/bundle/release/app-release.aab "Stukko-${GITHUB_REF_NAME}.aab"
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" --title "Stukko ${GITHUB_REF_NAME}" --notes "Versione per gli store."
+          gh release upload "$GITHUB_REF_NAME" "Stukko-${GITHUB_REF_NAME}.aab" --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Stukko-aab
+          path: Stukko-*.aab
+
+  ios:
+    runs-on: macos-latest
+    env:
+      HAS_KEY: ${{ secrets.APPSTORE_API_KEY_P8 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Controlla le chiavi Apple
+        if: env.HAS_KEY != 'true'
+        run: |
+          echo "::warning::Mancano le chiavi Apple: la build iPhone non viene caricata su TestFlight."
+      - uses: actions/setup-node@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - if: env.HAS_KEY == 'true'
+        run: npm ci && npm run sync
+      - name: Archivia, firma e carica su App Store Connect
+        if: env.HAS_KEY == 'true'
+        working-directory: ios/App
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -eo pipefail
+          KEY="$RUNNER_TEMP/AuthKey.p8"
+          echo "${{ secrets.APPSTORE_API_KEY_P8 }}" > "$KEY"
+          V="${GITHUB_REF_NAME#v}"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID")
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Stukko.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION="$V" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            "${AUTH[@]}" archive | tail -n 20
+          cat > "$RUNNER_TEMP/export.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Stukko.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/out" \
+            "${AUTH[@]}" | tail -n 20
+          echo "Caricata su App Store Connect: tra 10-30 minuti compare in TestFlight."

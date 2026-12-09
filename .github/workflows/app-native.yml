@@ -32,7 +32,7 @@ jobs:
       - run: npm run sync
       - name: Compila l'APK di prova
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleDebug bundleRelease --no-daemon
       - name: Pubblica l'APK nella release android-beta
         env:
           GH_TOKEN: ${{ github.token }}

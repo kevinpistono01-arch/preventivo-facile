@@ -13,8 +13,9 @@ android {
     defaultConfig {
         applicationId "it.stukko.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "0.7"
+        // In CI il numero di build cresce da solo (Google Play lo vuole sempre maggiore)
+        versionCode (project.findProperty("versionCode") ?: "1") as Integer
+        versionName (project.findProperty("versionName") ?: "0.8")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -25,6 +26,15 @@ android {
     // Chiave fissa per l'APK di prova: così ogni nuova versione si installa sopra la precedente
     // senza perdere i dati. NON è la chiave per il Play Store (quella resterà privata).
     signingConfigs {
+        // Chiave di caricamento per Google Play: arriva dai "secrets" di GitHub, mai salvata nel repository
+        release {
+            if (System.getenv("STUKKO_KEYSTORE")) {
+                storeFile file(System.getenv("STUKKO_KEYSTORE"))
+                storePassword System.getenv("STUKKO_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("STUKKO_KEY_ALIAS")
+                keyPassword System.getenv("STUKKO_KEY_PASSWORD")
+            }
+        }
         debug {
             storeFile file('beta-debug.keystore')
             storePassword 'android'
@@ -34,6 +44,7 @@ android {
     }
     buildTypes {
         release {
+            if (System.getenv("STUKKO_KEYSTORE")) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

@@ -21,7 +21,7 @@ const U=k=>UN[k]||UN.corpo;
 const GC=['#1c64c8','#0d8c9c','#5b55cc','#2f8ae0','#b5562a'];
 const KEY='preventivo-facile-beta-v1';
 const FREE=2;
-const VERSIONE='0.7 beta · 1 dicembre 2026';
+const VERSIONE='0.8 beta · 9 dicembre 2026';
 
 /* ---------- LISTINI DI PARTENZA ---------- */
 const MESTIERI={
@@ -39,12 +39,15 @@ const CAT={'Posatore pavimenti':'Pavimenti','Imbianchino':'Pittura','Cartongessi
 /* ---------- STATO ---------- */
 const nuovoStato=()=>({v:1,onb:0,profilo:{nome:'',cognome:'',ditta:'',telefono:'',email:'',indirizzo:'',cap:'',comune:'',prov:'',piva:null,regime:'forfettario',partitaIva:'',cf:'',iban:'',mestieri:[]},
  imp:{kmRate:0.4,ricarico:15,consumo:60,smalt:80},listino:[],preventivi:[],fatture:[],numP:0,numF:{},backup:''});
+/* App iPhone/Android (Capacitor) o web app */
+const NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const plug=n=>NATIVO&&window.Capacitor.Plugins&&window.Capacitor.Plugins[n];
 let S;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
 if(!S)S=nuovoStato();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 let tSave=0;
 function save(){clearTimeout(tSave);tSave=setTimeout(saveNow,250)}
-function saveNow(){clearTimeout(tSave);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Memoria piena: fai un backup su iCloud')}}
+function saveNow(){clearTimeout(tSave);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Memoria piena: fai un backup')}}
 window.addEventListener('pagehide',saveNow);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
 
 /* ---------- CONTI ---------- */
@@ -165,7 +168,7 @@ function scrHome(){
    ${todo.length?`<h2 class="sec">Da fare</h2><div class="card">${todo.slice(0,5).join('')}</div>`:''}
    <div class="row"><h2 class="sec sp">Preventivi recenti</h2>${S.preventivi.length?'<button class="del" style="color:var(--blue)" data-act="tab" data-v="prev">Vedi tutti</button>':''}</div>
    ${recenti.length?`<div class="card">${recenti.map(rigaP).join('')}</div>`:`<div class="card empty">Ancora nessun preventivo.<br>Tocca il tasto qui sotto per farne uno.</div>`}
-   ${S.preventivi.length<FREE+1?`<p class="hint" style="text-align:center">Beta di prova: tutto sbloccato. Nella versione finale i primi ${FREE} preventivi inviati sono gratis.</p>`:''}
+   ${!NATIVO&&S.preventivi.length<FREE+1?`<p class="hint" style="text-align:center">Beta di prova: tutto sbloccato. Nella versione finale i primi ${FREE} preventivi sono gratis.</p>`:''}${VENDITA()&&!S.pro&&S.preventivi.length<FREE?`<p class="hint" style="text-align:center">Ti restano ${FREE-S.preventivi.length} preventivi gratis.</p>`:''}
   </div>
   <p class="hint" style="text-align:center;font-size:12px;padding:0 0 12px">Stukko ${VERSIONE}</p>
   ${nav('home')}</div>`}
@@ -404,21 +407,63 @@ function scrProfilo(){const pr=S.profilo;return `<div class="scr"><div class="to
   <label class="f">Codice fiscale<input class="i" data-t="prof" data-k="cf" value="${esc(pr.cf)}" autocapitalize="characters" maxlength="16"></label>
   <label class="f">IBAN (per i bonifici)<input class="i" data-t="prof" data-k="iban" value="${esc(pr.iban)}" autocapitalize="characters"></label>
  </section>
- <section class="card pad" style="display:flex;flex-direction:column;gap:10px"><h2 class="sec">Backup su iCloud</h2>
-  <p class="hint">I dati sono sul telefono. Salva ogni tanto un backup su iCloud Drive (scegli «Salva su File»): se cambi telefono lo riapri e ritrovi tutto.${S.backup?' Ultimo backup: '+fmtD(S.backup)+'.':''}</p>
-  <button class="btn pri" data-act="backup">Salva backup su iCloud</button><label class="btn">Ripristina da un backup<input type="file" id="restore" accept=".json,application/json" hidden></label></section>
- <section class="card pad" style="display:flex;flex-direction:column;gap:10px"><h2 class="sec">Versione di prova <span class="beta">BETA</span></h2>
-  <p class="hint">Tutto è sbloccato. Nella versione finale: ${FREE} preventivi gratis, poi Pro 3,99 €/mese.</p>
+ <section class="card pad" style="display:flex;flex-direction:column;gap:10px"><h2 class="sec">Backup su ${CLOUD()}</h2>
+  <p class="hint">I dati sono sul telefono. Salva ogni tanto un backup su ${CLOUD()==='iCloud'?'iCloud Drive (scegli «Salva su File»)':'Google Drive (scegli «Drive»)'}: se cambi telefono lo riapri e ritrovi tutto.${S.backup?' Ultimo backup: '+fmtD(S.backup)+'.':''}</p>
+  <button class="btn pri" data-act="backup">Salva backup su ${CLOUD()}</button><label class="btn">Ripristina da un backup<input type="file" id="restore" accept=".json,application/json" hidden></label></section>
+ ${!NATIVO?`<section class="card pad" style="display:flex;flex-direction:column;gap:10px"><h2 class="sec">Versione di prova <span class="beta">BETA</span></h2>
+  <p class="hint">Tutto è sbloccato. Nella versione finale: ${FREE} preventivi gratis, poi Pro.</p>
   <button class="btn" data-act="go" data-v="paywall">Guarda la schermata dell'abbonamento</button>
-  <button class="btn" data-act="feedback">${ic('chat',18)}Dimmi cosa non va</button></section>
+  <button class="btn" data-act="feedback">${ic('chat',18)}Dimmi cosa non va</button></section>`
+ :`<section class="card pad" style="display:flex;flex-direction:column;gap:10px"><h2 class="sec">${VENDITA()?(S.pro?'Stukko Pro attivo':'Abbonamento'):'Stukko è gratis'}</h2>
+  ${VENDITA()?(S.pro?`<button class="btn" data-act="gestisciAbb">Gestisci abbonamento</button>`:`<button class="btn pri" data-act="go" data-v="paywall">Passa a Pro</button><button class="btn" data-act="ripristinaAcq">Ripristina acquisti</button>`):'<p class="hint">Tutte le funzioni sono libere. Se qualcosa non va o manca, scrivimi: è il modo migliore per migliorare Stukko.</p>'}
+  <button class="btn" data-act="feedback">${ic('chat',18)}Suggerimenti e problemi</button>
+  <a class="btn" href="https://kevinpistono01-arch.github.io/preventivo-facile/privacy.html" target="_blank" rel="noopener">Privacy</a></section>`}
  <p class="hint" style="text-align:center">Stukko · versione ${VERSIONE}</p>
  </div></div>`}
-function scrPaywall(){return `<div class="onb"><div style="display:flex;justify-content:flex-end"><button class="ib" data-act="back" aria-label="Chiudi">${ic('x')}</button></div>
- <h1 style="font-size:26px">Hai usato i tuoi ${FREE} preventivi gratis</h1><p class="mute" style="margin:-8px 0 0">Per farne altri passa a Pro. I preventivi che hai già restano tuoi.</p>
- <div class="card pad" style="border:2px solid var(--blue);display:flex;flex-direction:column;gap:8px"><div class="row"><b class="sp" style="font-size:19px">Pro</b><span style="text-align:right"><b>39,99 € / anno</b><br><span class="small ok" style="font-weight:600">oppure 3,99 € al mese</span></span></div>
-  ${['Preventivi senza limiti','Cantieri, lista della spesa e guadagno','Fatture e ricevute da seguire','Logo sui PDF e backup su iCloud'].map(t=>`<span class="row small" style="font-size:15px;gap:8px;color:var(--blue)">${ic('check',18,2.4)}<span style="color:var(--ink)">${t}</span></span>`).join('')}</div>
- <div class="card pad"><div class="row"><b class="sp" style="font-size:19px">Pro + Prepara fatture</b><b>59,99 € / anno</b></div><p class="hint" style="margin-top:6px">Tutto di Pro, più il file XML della fattura elettronica pronto da caricare su Fatture e Corrispettivi.</p></div>
- <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><p class="hint" style="text-align:center">Per sempre: 199 € una volta, solo Pro.</p><button class="btn pri xl" data-act="back">Beta: continua gratis</button></div></div>`}
+/* ---------- ABBONAMENTI (solo app iPhone/Android) ----------
+   PRO_ATTIVO è l'interruttore: false = app completamente gratis (lancio senza partita IVA).
+   Con true: i primi FREE preventivi sono gratis, poi serve Pro.
+   Gli acquisti passano solo da App Store e Google Play: nessun account, nessun server nostro. */
+const PRO_ATTIVO=false;
+const PROD={mese:'stukko_pro_mensile',anno:'stukko_pro_annuale',sempre:'stukko_pro_sempre'};
+const PIANO={[PROD.mese]:'mensile',[PROD.anno]:'annuale'}; // base plan su Google Play
+const VENDITA=()=>NATIVO&&PRO_ATTIVO;
+const NP=()=>plug('NativePurchases');
+const isPro=()=>!VENDITA()||!!S.pro;
+const PREZZI={};
+let ANDROID=false;const CLOUD=()=>(ANDROID||/android/i.test(navigator.userAgent))?'Google Drive':'iCloud';try{ANDROID=window.Capacitor&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='android'}catch(e){}
+function valida(t){if(!t||!Object.values(PROD).includes(t.productIdentifier))return false;
+  if(ANDROID)return String(t.purchaseState)==='1';
+  if(t.revocationDate)return false;
+  if(t.productIdentifier===PROD.sempre)return true;
+  return t.isActive===true||(t.expirationDate&&new Date(t.expirationDate)>new Date())}
+async function aggiornaPro(silenzioso){const np=NP();if(!VENDITA()||!np)return;
+  try{const {purchases}=await np.getPurchases(ANDROID?{}:{onlyCurrentEntitlements:true});const ok=(purchases||[]).some(valida);
+    if(ok!==!!S.pro){S.pro=ok;save();render()}}catch(e){if(!silenzioso)toast('Non riesco a controllare l\'abbonamento')}}
+async function caricaPrezzi(){const np=NP();if(!np)return;
+  try{const a=await np.getProducts({productIdentifiers:[PROD.mese,PROD.anno],productType:'subs'});(a.products||[]).forEach(x=>PREZZI[x.identifier===PIANO[PROD.mese]?PROD.mese:x.identifier===PIANO[PROD.anno]?PROD.anno:x.identifier]=x.priceString);
+    const b=await np.getProducts({productIdentifiers:[PROD.sempre],productType:'inapp'});(b.products||[]).forEach(x=>PREZZI[PROD.sempre]=x.priceString);
+    if(R.n==='paywall')render()}catch(e){}}
+async function compra(id){const np=NP();if(!np)return;
+  try{const sub=id!==PROD.sempre;const t=await np.purchaseProduct(sub?{productIdentifier:id,productType:'subs',planIdentifier:PIANO[id]}:{productIdentifier:id,productType:'inapp'});
+    if(valida(t)||t){await aggiornaPro(true);if(S.pro){toast('Grazie! Stukko Pro è attivo');R={n:'home'};render(true)}}}
+  catch(e){const m=String(e&&(e.message||e)).toLowerCase();if(!m.includes('cancel'))toast('Acquisto non completato')}}
+async function ripristinaAcquisti(){const np=NP();if(!np)return;try{await np.restorePurchases();await aggiornaPro();toast(S.pro?'Abbonamento ritrovato':'Nessun abbonamento trovato con questo account')}catch(e){toast('Ripristino non riuscito')}}
+function serveProPer(){return VENDITA()&&!S.pro&&S.preventivi.length>=FREE}
+if(VENDITA()){setTimeout(()=>{aggiornaPro(true);caricaPrezzi();const np=NP();np&&np.addListener&&np.addListener('transactionUpdated',()=>aggiornaPro(true))},300);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)aggiornaPro(true)})}
+
+function scrPaywall(){const pz=id=>PREZZI[id]||'…',vend=VENDITA();
+ const piano=(id,tit,sub,evid)=>`<button class="card pad" ${vend?`data-act="compra" data-v="${id}"`:''} style="text-align:left;${evid?'border:2px solid var(--blue)':''};display:flex;flex-direction:column;gap:4px"><span class="row"><b class="sp" style="font-size:18px">${tit}</b><b>${vend?pz(id):sub.p}</b></span><span class="hint">${sub.t}</span></button>`;
+ return `<div class="onb"><div style="display:flex;justify-content:flex-end"><button class="ib" data-act="back" aria-label="Chiudi">${ic('x')}</button></div>
+ <h1 style="font-size:26px">${vend&&S.preventivi.length>=FREE?`Hai usato i tuoi ${FREE} preventivi gratis`:'Stukko Pro'}</h1><p class="mute" style="margin:-8px 0 0">Per fare altri preventivi passa a Pro. Quello che hai già fatto resta tuo.</p>
+ <div class="card pad" style="display:flex;flex-direction:column;gap:8px">${['Preventivi senza limiti','Cantieri, lista della spesa e guadagno','Fatture, ricevute e file XML','Logo sui PDF e backup'].map(t=>`<span class="row small" style="font-size:15px;gap:8px;color:var(--blue)">${ic('check',18,2.4)}<span style="color:var(--ink)">${t}</span></span>`).join('')}</div>
+ ${piano(PROD.anno,'Annuale',{p:'39,99 €',t:'Il più conveniente'},true)}
+ ${piano(PROD.mese,'Mensile',{p:'3,99 €',t:'Disdici quando vuoi'})}
+ ${piano(PROD.sempre,'Per sempre',{p:'199 €',t:'Paghi una volta sola'})}
+ <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+  ${vend?`<button class="btn" data-act="ripristinaAcq">Ripristina acquisti</button>`:`<button class="btn pri xl" data-act="back">Beta: continua gratis</button>`}
+  <p class="hint" style="font-size:12px;text-align:center">Gli abbonamenti si rinnovano in automatico alla fine del periodo, salvo disdetta almeno 24 ore prima, dalle impostazioni ${ANDROID?'di Google Play':'del tuo ID Apple'}. Pagamento addebitato sull'account dello store alla conferma.<br><a href="https://kevinpistono01-arch.github.io/preventivo-facile/privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Termini d'uso</a></p></div></div>`}
 
 /* ---------- FOGLIO: AGGIUNGI VOCE ---------- */
 function openSheet(h){const s=$('#sheet');s.innerHTML=`<div class="sheetb" role="dialog" aria-modal="true">${h}</div>`;s.hidden=false}
@@ -478,7 +523,8 @@ const ACT={
  onbFine:()=>{creaListino();S.onb=1;saveNow();R={n:'home'};render(true)},
  creaMest:()=>{const n=($('#nuovoMest').value||'').trim().replace(/\s+/g,' ');if(!n){toast('Scrivi il nome del mestiere');$('#nuovoMest').focus();return}const nome=n[0].toUpperCase()+n.slice(1);if(!S.profilo.mestieri.includes(nome))S.profilo.mestieri.push(nome);const x={id:uid(),nome:'Nuova voce',cat:nome,unita:'ora',prezzo:''};S.listino.unshift(x);UI.catL=nome;UI.qL='';save();tab('listino');sheetL(x.id);setTimeout(()=>{const i=document.querySelector('#sheet input');i&&(i.focus(),i.select())},50);toast('Mestiere creato: aggiungi le sue voci')},
  addMest:el=>{const m=el.dataset.v;if(!S.profilo.mestieri.includes(m))S.profilo.mestieri.push(m);creaListino();save();toast('Voci aggiunte al listino');render()},
- nuovoP:()=>nuovoP(),
+ nuovoP:()=>{if(serveProPer()){R={n:'paywall'};render(true);return}nuovoP()},
+ compra:el=>compra(el.dataset.v),gestisciAbb:()=>{const np=NP();np&&np.manageSubscriptions().catch(()=>{})},ripristinaAcq:()=>ripristinaAcquisti(),
  apriP:el=>apriP(el.dataset.id),cantiere:el=>{go('cantiere',{id:el.dataset.id})},
  filtroP:el=>{UI.filtroP=el.dataset.v;render()},filtroF:el=>{UI.filtroF=el.dataset.v;render()},catL:el=>{UI.catL=el.dataset.v;render()},
  step:el=>{const n=+el.dataset.v,id=R.id;if(!n){back();return}if(R.n==='riep')stack.push(R);R={n:'step'+n,id};render(true)},
@@ -523,8 +569,6 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 
 /* ---------- FILE E CONDIVISIONE ---------- */
-const NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
-const plug=n=>NATIVO&&window.Capacitor.Plugins&&window.Capacitor.Plugins[n];
 const b64=blob=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(blob)});
 /* App iPhone/Android: salva il file nella cache dell'app e apre il pannello Condividi del telefono */
 async function shareNativo(name,blob,text){
@@ -733,7 +777,8 @@ function esportaCSV(){const anno=today().slice(0,4),rows=[['Tipo','Numero','Data
 async function backup(){const ok=await share(`Backup Stukko ${today()}.json`,JSON.stringify({app:'preventivo-facile',...S},null,1),'application/json');if(ok){S.backup=today();saveNow();render()}}
 function ripristina(fl){fl.text().then(t=>{let d;try{d=JSON.parse(t)}catch(e){}if(!d||!Array.isArray(d.preventivi)||!d.profilo){alert('Questo file non è un backup di Stukko.');return}
   if(!confirm(`Sostituire tutti i dati con il backup (${d.preventivi.length} preventivi, ${(d.fatture||[]).length} documenti)?`))return;delete d.app;S=Object.assign(nuovoStato(),d);saveNow();tab('home');toast('Backup ripristinato')})}
-function feedback(){const t=`Stukko ${VERSIONE} – commento:\n\n`;if(plug('Share')){plug('Share').share({text:t}).catch(()=>{});return}if(navigator.share)navigator.share({text:t}).catch(()=>{});else location.href='mailto:?subject=Stukko%20beta&body='+encodeURIComponent(t)}
+const EMAIL_ASSISTENZA=''; // da impostare prima della pubblicazione
+function feedback(){if(EMAIL_ASSISTENZA){location.href=`mailto:${EMAIL_ASSISTENZA}?subject=${encodeURIComponent('Stukko '+VERSIONE)}`;return}const t=`Stukko ${VERSIONE} – commento:\n\n`;if(plug('Share')){plug('Share').share({text:t}).catch(()=>{});return}if(navigator.share)navigator.share({text:t}).catch(()=>{});else location.href='mailto:?subject=Stukko%20beta&body='+encodeURIComponent(t)}
 
 /* ---------- AVVIO ---------- */
 if(S.onb)R={n:'home'};else R={n:'onb1'};
