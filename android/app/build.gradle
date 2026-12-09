@@ -14,8 +14,8 @@ android {
         applicationId "it.stukko.app"
         minSdkVersion rootProject.ext.minSdkVersion
         // In CI il numero di build cresce da solo (Google Play lo vuole sempre maggiore)
-        versionCode (project.findProperty("versionCode") ?: "1") as Integer
-        versionName (project.findProperty("versionName") ?: "0.8")
+        versionCode Integer.parseInt((project.findProperty("versionCode") ?: "1").toString())
+        versionName ((project.findProperty("versionName") ?: "0.8").toString())
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

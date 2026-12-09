@@ -21,6 +21,7 @@ const U=k=>UN[k]||UN.corpo;
 const GC=['#1c64c8','#0d8c9c','#5b55cc','#2f8ae0','#b5562a'];
 const KEY='preventivo-facile-beta-v1';
 const FREE=2;
+const VER=()=>NATIVO?VERSIONE.replace(' beta',''):VERSIONE;
 const VERSIONE='0.8 beta · 9 dicembre 2026';
 
 /* ---------- LISTINI DI PARTENZA ---------- */
@@ -162,7 +163,7 @@ function scrHome(){
   const recenti=[...S.preventivi].sort((a,b)=>(b.agg||'').localeCompare(a.agg||'')).slice(0,4);
   return `<div class="scr"><div class="home-h"><div><p>${saluto()}</p><h1>${esc(pr.nome||'Ciao')}</h1></div><button class="ib bd" data-act="go" data-v="profilo" aria-label="Profilo e impostazioni">${ic('user',20)}</button></div>
   <div class="main">
-   <div class="grid2"><div class="kpi blue"><p>Da incassare</p><b>${eur0(sum(daInc,fTot))}</b><p class="xs">${daInc.length} ${proSi()?'fatture':'documenti'} aperti</p></div>
+   <div class="grid2"><div class="kpi blue"><p>Da incassare</p><b>${eur0(sum(daInc,fTot))}</b><p class="xs">${daInc.length} ${proSi()?'fatture aperte':'documenti aperti'}</p></div>
    <div class="kpi"><p>Guadagno del mese</p><b class="ok">${eur0(guad)}</b><p class="xs">lavori finiti, dopo gli acquisti</p></div></div>
    <button class="btn pri xl" style="width:100%" data-act="nuovoP">${ic('plus',20,2.4)}Nuovo preventivo</button>
    ${todo.length?`<h2 class="sec">Da fare</h2><div class="card">${todo.slice(0,5).join('')}</div>`:''}
@@ -170,7 +171,7 @@ function scrHome(){
    ${recenti.length?`<div class="card">${recenti.map(rigaP).join('')}</div>`:`<div class="card empty">Ancora nessun preventivo.<br>Tocca il tasto qui sotto per farne uno.</div>`}
    ${!NATIVO&&S.preventivi.length<FREE+1?`<p class="hint" style="text-align:center">Beta di prova: tutto sbloccato. Nella versione finale i primi ${FREE} preventivi sono gratis.</p>`:''}${VENDITA()&&!S.pro&&S.preventivi.length<FREE?`<p class="hint" style="text-align:center">Ti restano ${FREE-S.preventivi.length} preventivi gratis.</p>`:''}
   </div>
-  <p class="hint" style="text-align:center;font-size:12px;padding:0 0 12px">Stukko ${VERSIONE}</p>
+  <p class="hint" style="text-align:center;font-size:12px;padding:0 0 12px">Stukko ${VER()}</p>
   ${nav('home')}</div>`}
 const saluto=()=>{const h=new Date().getHours();return h<13?'Buongiorno':h<18?'Buon pomeriggio':'Buonasera'};
 const rigaP=p=>`<button class="li" data-act="apriP" data-id="${p.id}"><span class="sp"><b>${esc(nomeCli(p))}</b><span class="small mute">${esc(titoli(p))} · ${fmtD(p.data)}</span></span><span class="r"><b>${eur0(pTot(p))}</b>${tagP(p)}</span></button>`;
@@ -418,7 +419,7 @@ function scrProfilo(){const pr=S.profilo;return `<div class="scr"><div class="to
   ${VENDITA()?(S.pro?`<button class="btn" data-act="gestisciAbb">Gestisci abbonamento</button>`:`<button class="btn pri" data-act="go" data-v="paywall">Passa a Pro</button><button class="btn" data-act="ripristinaAcq">Ripristina acquisti</button>`):'<p class="hint">Tutte le funzioni sono libere. Se qualcosa non va o manca, scrivimi: è il modo migliore per migliorare Stukko.</p>'}
   <button class="btn" data-act="feedback">${ic('chat',18)}Suggerimenti e problemi</button>
   <a class="btn" href="https://kevinpistono01-arch.github.io/preventivo-facile/privacy.html" target="_blank" rel="noopener">Privacy</a></section>`}
- <p class="hint" style="text-align:center">Stukko · versione ${VERSIONE}</p>
+ <p class="hint" style="text-align:center">Stukko · versione ${VER()}</p>
  </div></div>`}
 /* ---------- ABBONAMENTI (solo app iPhone/Android) ----------
    PRO_ATTIVO è l'interruttore: false = app completamente gratis (lancio senza partita IVA).
